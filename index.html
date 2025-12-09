@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>改版 IGT 动画演示（圈牌 + 玩/过）</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding-top: 40px;
+    }
+
+    .container {
+      background: #ffffff;
+      padding: 24px 28px 32px;
+      border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+      width: 700px;
+      max-width: 90vw;
+    }
+
+    h1 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      font-size: 22px;
+      text-align: center;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 24px;
+    }
+
+    .decks {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .deck {
+      width: 120px;
+      height: 160px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #f0f0f0, #ffffff);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+      border: 3px solid #ddd;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      position: relative;
+    }
+
+    .deck-label {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .deck-desc {
+      font-size: 12px;
+      color: #777;
+    }
+
+    .deck.highlight {
+      border-color: #e03131;
+      box-shadow: 0 0 0 3px rgba(224, 49, 49, 0.3), 0 10px 25px rgba(0, 0, 0, 0.18);
+      transform: translateY(-6px) scale(1.03);
+    }
+
+    .deck.highlight::after {
+      content: "当前试次";
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: #e03131;
+      background: #ffe3e3;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      padding: 9px 18px;
+      font-size: 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+    }
+
+    button:active {
+      transform: translateY(1px) scale(0.98);
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      background: #1864ab;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(24, 100, 171, 0.4);
+    }
+
+    .btn-primary:disabled {
+      background: #aac4dd;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-play {
+      background: #2f9e44;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(47, 158, 68, 0.4);
+    }
+
+    .btn-pass {
+  background: #fcc419;      /* 亮黄色 */
+  color: #343a40;           /* 深灰文字，方便阅读 */
+  box-shadow: 0 4px 12px rgba(252, 196, 25, 0.5);
+}
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 13px;
+      color: #555;
+    }
+
+    .trial-info span {
+      margin-right: 12px;
+    }
+
+    .feedback {
+      min-height: 26px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .feedback.win {
+      color: #2f9e44;
+    }
+
+    .feedback.loss {
+      color: #e03131;
+    }
+
+    .feedback.skip {
+      color: #495057;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #868e96;
+      margin-top: 12px;
+      line-height: 1.6;
+    }
+
+    .legend {
+      font-size: 12px;
+      color: #666;
+      margin-top: 10px;
+      line-height: 1.5;
+      background: #f8f9fa;
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>改版 IGT：系统圈牌 → 被试“玩 / 过”</h1>
+    <div class="subtitle">演示每轮试次由系统伪随机圈出一副牌，被试只对该牌做出“玩 / 过”决策。</div>
+
+    <div class="decks">
+      <div class="deck" id="deck-A">
+        <div class="deck-label">A</div>
+        <div class="deck-desc">高奖 · 高损</div>
+      </div>
+      <div class="deck" id="deck-B">
+        <div class="deck-label">B</div>
+        <div class="deck-desc">高奖 · 低频损</div>
+      </div>
+      <div class="deck" id="deck-C">
+        <div class="deck-label">C</div>
+        <div class="deck-desc">低奖 · 低损</div>
+      </div>
+      <div class="deck" id="deck-D">
+        <div class="deck-label">D</div>
+        <div class="deck-desc">低奖 · 低频损</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="startBtn" class="btn-primary">开始新试次</button>
+      <button id="playBtn" class="btn-play" disabled>玩（Play）</button>
+      <button id="passBtn" class="btn-pass" disabled>过（Pass）</button>
+    </div>
+
+    <div class="status-row">
+      <div class="trial-info">
+        <span>当前试次：<strong id="trialNum">0</strong></span>
+        <span>当前圈中牌堆：<strong id="currentDeckLabel">—</strong></span>
+      </div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+
+    <div class="hint">
+      使用方式：点击「开始新试次」 → 系统伪随机圈出一副牌（红框） → 决定「玩」或「过」 → 看到赢 / 输 / 跳过反馈 → 再进行下一轮。
+    </div>
+
+    <div class="legend">
+      注：这里只是一个教学演示版，反馈（+50 / -50 / 跳过）采用简单随机逻辑，并非真实 IGT 的奖励结构。目的是帮助理解“改版 IGT = 系统圈牌 + 玩/过决策 + 反馈 → 下一轮”这一流程。
+    </div>
+  </div>
+
+  <script>
+    // 牌堆 ID
+    const deckIds = ["A", "B", "C", "D"];
+
+    let currentDeck = null;
+    let trial = 0;
+    let inTrial = false;
+
+    const trialNumEl = document.getElementById("trialNum");
+    const currentDeckLabelEl = document.getElementById("currentDeckLabel");
+    const feedbackEl = document.getElementById("feedback");
+
+    const startBtn = document.getElementById("startBtn");
+    const playBtn = document.getElementById("playBtn");
+    const passBtn = document.getElementById("passBtn");
+
+    function clearHighlight() {
+      deckIds.forEach(id => {
+        const el = document.getElementById("deck-" + id);
+        el.classList.remove("highlight");
+      });
+    }
+
+    function highlightRandomDeck() {
+      clearHighlight();
+      const randomIndex = Math.floor(Math.random() * deckIds.length);
+      currentDeck = deckIds[randomIndex];
+      const deckEl = document.getElementById("deck-" + currentDeck);
+      deckEl.classList.add("highlight");
+      currentDeckLabelEl.textContent = currentDeck;
+    }
+
+    function startTrial() {
+      // 如果上一轮还没结束（还没玩/过），就不重复开始
+      if (inTrial) return;
+
+      inTrial = true;
+      trial += 1;
+      trialNumEl.textContent = trial;
+      feedbackEl.textContent = "";
+      feedbackEl.className = "feedback";
+
+      highlightRandomDeck();
+
+      // 开放 Play / Pass，暂时禁止再次开始
+      playBtn.disabled = false;
+      passBtn.disabled = false;
+      startBtn.disabled = true;
+    }
+
+    function giveFeedback(choice) {
+      if (!inTrial || !currentDeck) return;
+
+      let text = "";
+      let cls = "feedback";
+
+      if (choice === "play") {
+        // 简单随机的“赢 / 输”逻辑（演示用）
+        const win = Math.random() < 0.6; // 60% 概率赢一点
+        if (win) {
+          text = "赢得 +50（示意）";
+          cls += " win";
+        } else {
+          text = "损失 -50（示意）";
+          cls += " loss";
+        }
+      } else {
+        text = "选择跳过该牌堆";
+        cls += " skip";
+      }
+
+      feedbackEl.textContent = text;
+      feedbackEl.className = cls;
+
+      // 当前试次结束
+      inTrial = false;
+      playBtn.disabled = true;
+      passBtn.disabled = true;
+      startBtn.disabled = false;
+    }
+
+    startBtn.addEventListener("click", startTrial);
+    playBtn.addEventListener("click", () => giveFeedback("play"));
+    passBtn.addEventListener("click", () => giveFeedback("pass"));
+  </script>
+</body>
+</html>
